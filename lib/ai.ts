@@ -1,48 +1,52 @@
-import { OpenRouter } from "@openrouter/sdk";
+import axios from "axios";
 import { ROLE_SYSTEM_PROMPT } from "./prompts";
 
-const apiKey = process.env.NEXT_OPENROUTER_API_KEY || process.env.OPENROUTER_API_KEY;
-
-const openrouter = new OpenRouter({
-  apiKey: apiKey,
-});
+const INVOKE_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
+const MODEL = "google/gemma-3n-e2b-it";
 
 /**
- * Call OpenRouter API via official SDK.
+ * Call NVIDIA NIM API via axios.
  */
 async function callAI(systemPrompt: string, userMessage: string): Promise<string[]> {
+  const apiKey = process.env.NEXT_NVIDIA_API_KEY;
   if (!apiKey) {
-    throw new Error("NEXT_OPENROUTER_API_KEY is not defined in environment variables.");
+    throw new Error("NEXT_NVIDIA_API_KEY is not defined in environment variables.");
   }
 
-  const response = await openrouter.chat.send({
-    chatRequest: {
-      model: "meta-llama/llama-3.2-3b-instruct:free",
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userMessage },
-      ],
-      temperature: 0.2,
-      maxTokens: 400,
-    }
-  });
-
-  // Extract content from response
-  const raw = response.choices?.[0]?.message?.content;
-  
-  if (!raw || typeof raw !== "string") {
-    console.error("AI returned empty or invalid content:", raw);
-    return [];
-  }
-
-  // Strip markdown code fences if the model wraps the JSON
-  const clean = raw.replace(/```json|```/g, "").trim();
-  
   try {
+    const response = await axios.post(
+      INVOKE_URL,
+      {
+        model: MODEL,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userMessage },
+        ],
+        temperature: 0.2,
+        max_tokens: 1024,
+        stream: false,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          Accept: "application/json",
+        },
+      }
+    );
+
+    const raw = response.data.choices?.[0]?.message?.content;
+    if (!raw || typeof raw !== "string") {
+      console.error("NVIDIA API returned empty or invalid content:", raw);
+      return [];
+    }
+
+    // Strip markdown code fences if the model wraps the JSON
+    const clean = raw.replace(/```json|```/g, "").trim();
     const parsed = JSON.parse(clean);
     return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
-  } catch (err) {
-    console.error("Failed to parse AI response:", clean);
+
+  } catch (error: any) {
+    console.error(`lib/ai: Error calling NVIDIA NIM (${MODEL}):`, error.response?.data || error.message);
     return [];
   }
 }

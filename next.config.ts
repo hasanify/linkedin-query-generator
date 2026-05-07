@@ -1,7 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Required for the "use cache" directive to persist across requests
+  cacheComponents: true,
+
+  // Optional: persist Turbopack compiler artifacts across dev restarts
+  experimental: {
+    turbopackFileSystemCacheForDev: true,
+  },
 };
 
 export default nextConfig;

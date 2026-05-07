@@ -10,10 +10,12 @@
   },
   "dependencies": {
     "@countrystatecity/countries-browser": "^1.0.0",
-    "@openrouter/sdk": "^0.12.35",
+    "axios": "^1.16.0",
+    "dotenv": "^17.4.2",
     "next": "16.2.6",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-dom": "19.2.4",
+    "tailwind-scrollbar": "^4.0.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
